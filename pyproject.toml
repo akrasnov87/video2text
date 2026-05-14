@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "video2text"
+version = "0.1.0"
+description = "Библиотека для транскрибации аудио и видео файлов на основе Whisper"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Your Name", email = "your.email@example.com"}
+]
+requires-python = ">=3.8"
+dependencies = [
+    "faster-whisper>=1.0.0",
+    "mutagen>=1.45.0",
+]
+
+[project.scripts]
+video2text = "video2text.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/yourusername/video2text"
+Repository = "https://github.com/yourusername/video2text"
+
+[tool.setuptools.packages.find]
+include = ["video2text*"]
+exclude = ["tests*"]
