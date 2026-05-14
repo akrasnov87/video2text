@@ -15,6 +15,12 @@
 - CLI интерфейс
 - Использование как Python библиотеки
 
+## Быстрый старт
+
+```
+video2text datasets/example.mp4 -l ru -o datasets/transcript.txt
+```
+
 ## Установка
 
 ### Предварительные требования

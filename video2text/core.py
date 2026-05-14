@@ -24,8 +24,8 @@ def transcribe_file(
     beam_size: int = 5,
     vad_filter: bool = True,
     word_timestamps: bool = True,
-    progress_callback: Optional[Callable[[int, int], None]] = None,
-    segment_callback: Optional[Callable[[TranscriptionSegment, int], None]] = None,
+    progress_callback: Optional[Callable[[int, int, Optional[float]], None]] = None,
+    segment_callback: Optional[Callable[[TranscriptionSegment, int, float], None]] = None,
     remove_temp_audio: bool = True,
     realtime_output: bool = True,
 ) -> TranscriptionResult:
@@ -42,8 +42,8 @@ def transcribe_file(
         beam_size: Размер beam search
         vad_filter: Использовать VAD фильтр
         word_timestamps: Включать таймкоды для слов
-        progress_callback: Функция обратного вызова для прогресса (processed, total)
-        segment_callback: Функция обратного вызова для каждого сегмента (segment, index)
+        progress_callback: Функция обратного вызова для прогресса (percent, total, current_time)
+        segment_callback: Функция обратного вызова для каждого сегмента (segment, index, current_time)
         remove_temp_audio: Удалять ли временный аудио файл
         realtime_output: Выводить ли результаты в реальном времени
         
@@ -98,7 +98,7 @@ def transcribe_file(
         first_segment_printed = [False]
         
         try:
-            def handle_segment(segment: TranscriptionSegment, index: int):
+            def handle_segment(segment: TranscriptionSegment, index: int, current_time: float):
                 """Обработчик сегмента для реального времени"""
                 line = segment.to_line()
                 
@@ -109,15 +109,15 @@ def transcribe_file(
                 
                 # Вызов пользовательского колбэка
                 if segment_callback:
-                    segment_callback(segment, index)
+                    segment_callback(segment, index, current_time)
                 
                 # Вывод в консоль в реальном времени
                 if realtime_output:
                     # Если был прогресс-бар, очищаем строку
                     if not first_segment_printed[0] and progress_callback:
-                        print("\r" + " " * 80 + "\r", end="", flush=True)
+                        logger.debug("\r" + " " * 100 + "\r", end="", flush=True)
                     first_segment_printed[0] = True
-                    print(line, flush=True)
+                    logger.debug(line, flush=True)
             
             result = transcriber.transcribe(
                 audio_path=str(audio_path),

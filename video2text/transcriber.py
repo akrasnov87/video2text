@@ -4,7 +4,7 @@ Whisper транскрайбер
 
 import logging
 import time
-from typing import Optional, Iterator, Callable
+from typing import Optional, Iterator, Callable, Union
 from pathlib import Path
 from dataclasses import dataclass
 
@@ -128,8 +128,8 @@ class WhisperTranscriber:
         vad_filter: bool = True,
         vad_parameters: Optional[dict] = None,
         word_timestamps: bool = True,
-        progress_callback: Optional[Callable[[int, int], None]] = None,
-        segment_callback: Optional[Callable[['TranscriptionSegment', int], None]] = None,
+        progress_callback: Optional[Callable[[int, int, Optional[float]], None]] = None,
+        segment_callback: Optional[Callable[['TranscriptionSegment', int, float], None]] = None,
     ) -> TranscriptionResult:
         """
         Транскрибация аудио файла с потоковой обработкой
@@ -144,8 +144,8 @@ class WhisperTranscriber:
             vad_filter: Использовать VAD фильтр
             vad_parameters: Параметры VAD
             word_timestamps: Включать таймкоды для слов
-            progress_callback: Функция обратного вызова для прогресса (processed, total)
-            segment_callback: Функция обратного вызова для каждого сегмента (segment, index)
+            progress_callback: Функция обратного вызова для прогресса (percent, total, current_time)
+            segment_callback: Функция обратного вызова для каждого сегмента (segment, index, current_time)
             
         Returns:
             TranscriptionResult объект
@@ -197,16 +197,13 @@ class WhisperTranscriber:
         result_segments = []
         segment_count = 0
         
-        # Получаем информацию о длительности аудио для оценки прогресса
-        estimated_segments = None
-        try:
-            # Примерная оценка: каждые 30 секунд ~ 1 сегмент
-            if info.duration:
-                estimated_segments = max(1, int(info.duration / 20))
-        except:
-            pass
+        # Получаем длительность аудио для прогресса
+        audio_duration = info.duration if hasattr(info, 'duration') and info.duration else None
+        if audio_duration:
+            logger.info(f"Audio duration: {seconds_to_hms(audio_duration)}")
         
         start_time = time.time()
+        last_progress_update = 0
         
         # Обрабатываем сегменты по мере их поступления
         for segment in segments:
@@ -222,22 +219,29 @@ class WhisperTranscriber:
             line = trans_segment.to_line()
             logger.info(line)
             
-            # Вызов колбэка для сегмента
-            if segment_callback:
-                segment_callback(trans_segment, segment_count)
+            # Текущее время обработки (конец текущего сегмента)
+            current_time_pos = segment.end
             
-            # Обновление прогресса (используем оценку если нет точного значения)
-            if progress_callback:
-                if estimated_segments:
-                    progress_callback(min(segment_count, estimated_segments), estimated_segments)
+            # Вызов колбэка для сегмента с передачей текущего времени
+            if segment_callback:
+                segment_callback(trans_segment, segment_count, current_time_pos)
+            
+            # Обновление прогресса на основе времени (не чаще 0.3 секунды)
+            current_wall_time = time.time()
+            if progress_callback and (current_wall_time - last_progress_update > 0.3 or segment_count == 1):
+                last_progress_update = current_wall_time
+                
+                if audio_duration and audio_duration > 0:
+                    # Прогресс на основе процента от длительности
+                    percent = min(99, int((current_time_pos / audio_duration) * 100))
+                    progress_callback(percent, 100, current_time_pos)
                 else:
-                    progress_callback(segment_count, 0)  # 0 означает "неизвестно"
+                    # Если нет длительности, показываем количество сегментов
+                    progress_callback(segment_count, 0, current_time_pos)
         
-        # Финальное обновление прогресса
-        if progress_callback and estimated_segments:
-            progress_callback(estimated_segments, estimated_segments)
-        elif progress_callback:
-            progress_callback(segment_count, segment_count)
+        # Финальное обновление прогресса (100%)
+        if progress_callback:
+            progress_callback(100, 100, audio_duration if audio_duration else 0)
         
         elapsed_time = time.time() - start_time
         logger.info(f"Transcription completed. Processed {len(result_segments)} segments in {elapsed_time:.2f}s")
@@ -245,7 +249,7 @@ class WhisperTranscriber:
         return TranscriptionResult(
             segments=result_segments,
             language=info.language,
-            duration=info.duration,
+            duration=audio_duration,
         )
     
     def transcribe_streaming(
