@@ -9,7 +9,7 @@ description = "Библиотека для транскрибации аудио
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Your Name", email = "your.email@example.com"}
+    {name = "Aleksandr Krasnov", email = "akrasnov87@gmail.com"}
 ]
 requires-python = ">=3.8"
 dependencies = [
@@ -21,8 +21,8 @@ dependencies = [
 video2text = "video2text.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/yourusername/video2text"
-Repository = "https://github.com/yourusername/video2text"
+Homepage = "https://github.com/akrasnov87/video2text"
+Repository = "https://github.com/akrasnov87/video2text"
 
 [tool.setuptools.packages.find]
 include = ["video2text*"]

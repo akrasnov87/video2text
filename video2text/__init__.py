@@ -3,7 +3,7 @@ Video2Text - библиотека для транскрибации аудио �
 """
 
 __version__ = "0.1.0"
-__author__ = "Your Name"
+__author__ = "Aleksandr Krasnov"
 __license__ = "MIT"
 
 from .core import transcribe_file, transcribe_audio, transcribe_batch

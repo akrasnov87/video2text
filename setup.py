@@ -28,12 +28,12 @@ else:
 setup(
     name="video2text",
     version="0.1.0",
-    author="Your Name",
-    author_email="your.email@example.com",
+    author="Alkesandr Krasnov",
+    author_email="akrasnov87@gmail.com",
     description="Библиотека для транскрибации аудио и видео файлов на основе Whisper",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/yourusername/video2text",
+    url="https://github.com/akrasnov87/video2text",
     packages=find_packages(exclude=["tests", "tests.*"]),
     classifiers=[
         "Development Status :: 3 - Alpha",
